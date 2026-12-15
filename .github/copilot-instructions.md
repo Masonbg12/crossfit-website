@@ -1,7 +1,7 @@
 # Copilot Instructions for CrossFit Website
 
 ## Project Overview
-CrossFit XLR8 website is a **React SPA** (Single Page Application) bootstrapped with Create React App. It's a community-focused gym website showcasing classes, schedules, WOD (Workout of the Day), about information, and contact details. The app uses **React Router v7** for client-side navigation and integrates an **AI chatbot** powered by an Express backend API.
+CrossFit XLR8 website is a **React SPA** (Single Page Application) bootstrapped with Create React App. It's a community-focused gym website showcasing classes, schedules, WOD (Workout of the Day), about information, and contact details. The app uses **React Router v7** for client-side navigation.
 
 ## Architecture
 
@@ -19,7 +19,7 @@ CrossFit XLR8 website is a **React SPA** (Single Page Application) bootstrapped 
 - **Wod.js**: Workout of the Day details
 - **AboutUs.js**: Gym information & coaching staff
 - **ContactUs.js**: Contact info card with embedded FreeTrial component
-- **PostWod.js**: Special layout (hides Footer & ChatBot—check App.js conditional rendering)
+- **PostWod.js**: Special layout (hides Footer—check App.js conditional rendering)
 
 ## Styling & Theme
 
@@ -57,13 +57,6 @@ CrossFit XLR8 website is a **React SPA** (Single Page Application) bootstrapped 
 
 ## External Integrations
 
-### ChatBot Backend
-- **File**: [ChatBot.js](src/components/ChatBot.js) (222 lines)
-- **API Endpoint**: `POST /api/chat` (via `process.env.REACT_APP_API_URL || http://localhost:8080`)
-- **Message Format**: `{ messages: Array<{role, content}> }`
-- **Dependencies**: `openai` and `emailjs-com` packages in package.json
-- **Modal UI**: Uses React Bootstrap Modal with form input and scroll-to-bottom auto-scroll
-
 ### Google Reviews API
 - **Endpoint**: `GET /api/google-reviews/reviews` (relative path)
 - **Usage**: Home page fetches reviews and displays in carousel (see Home.js line ~29)
@@ -91,7 +84,7 @@ CrossFit XLR8 website is a **React SPA** (Single Page Application) bootstrapped 
 
 ### File Naming
 - **Pages**: PascalCase in `src/components/pages/` (e.g., `Home.js`, `ContactUs.js`)
-- **Components**: PascalCase in `src/components/` (e.g., `Navigation.js`, `ChatBot.js`)
+- **Components**: PascalCase in `src/components/` (e.g., `Navigation.js`)
 - **Styles**: Lowercase CSS file (e.g., `index.css`, `App.css`)
 
 ### Component Structure
@@ -129,11 +122,6 @@ CrossFit XLR8 website is a **React SPA** (Single Page Application) bootstrapped 
 - For special styling, add rules to [App.css](src/styles/App.css)
 - Test responsive behavior at `max-width: 991.98px`
 
-### Modifying ChatBot Behavior
-- Update system prompt in [ChatBot.js](src/components/ChatBot.js) initial message
-- Ensure backend `/api/chat` endpoint is running
-- Check `.env` file for `REACT_APP_API_URL` configuration
-
 ### API Error Handling Pattern
 ```javascript
 fetch(url)
@@ -147,7 +135,6 @@ fetch(url)
 
 ## Known Limitations & Technical Debt
 - No state management library—prop drilling for shared state
-- ChatBot depends on external backend API (ensure `/api/chat` is available)
 - Google Reviews endpoint must be configured
 - PostWod page has special layout logic in App.js (check `location.pathname`)
 - No TypeScript (JavaScript only)

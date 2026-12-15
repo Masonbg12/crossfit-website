@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Container, Row, Col, Card, Accordion, Spinner } from "react-bootstrap";
+import { Container, Accordion, Spinner } from "react-bootstrap";
+import { sanitizeWodHtml } from "../../utils/sanitize.js";
 
 const FALLBACK_WODS = [
   {
@@ -10,6 +11,12 @@ const FALLBACK_WODS = [
     imageUrl: null,
   },
 ];
+
+const getWorkoutDate = (workout) => {
+  if (workout.date) return new Date(workout.date);
+  if (workout.scheduledDateTime) return new Date(workout.scheduledDateTime);
+  return null;
+};
 
 function Wod({ setIsLoading }) {
   const [workouts, setWorkouts] = useState([]);
@@ -26,185 +33,123 @@ function Wod({ setIsLoading }) {
       try {
         const response = await fetch(backendURL);
         if (!response.ok) {
-          const msg = `Failed to fetch WODs: ${response.status} ${response.statusText}`;
-          throw new Error(msg);
+          throw new Error(`Failed to fetch WODs: ${response.status} ${response.statusText}`);
         }
         const data = await response.json();
         setWorkouts(Array.isArray(data) ? data : []);
-        setLoading(false);
-        setIsLoading && setIsLoading(false); // clear app loading state
       } catch (err) {
         setError(err.message);
         setWorkouts(FALLBACK_WODS);
+      } finally {
         setLoading(false);
         setIsLoading && setIsLoading(false); // clear app loading state
       }
     };
     fetchWODs();
-  }, [backendURL, setIsLoading]); 
+  }, [backendURL, setIsLoading]);
 
   const now = new Date();
-  const visibleWorkouts = workouts.filter(workout => {
-    const workoutDate = workout.date ? new Date(workout.date) : (workout.scheduledDateTime ? new Date(workout.scheduledDateTime) : null);
-    if (!workoutDate) return true;
-    return workoutDate <= now;
+  const visibleWorkouts = workouts.filter((workout) => {
+    const workoutDate = getWorkoutDate(workout);
+    return !workoutDate || workoutDate <= now;
   });
 
-  // Sort by date descending (newest first)
-  const sortedVisibleWorkouts = [...visibleWorkouts].sort((a, b) => {
-    const dateA = a.date ? new Date(a.date) : (a.scheduledDateTime ? new Date(a.scheduledDateTime) : new Date(0));
-    const dateB = b.date ? new Date(b.date) : (b.scheduledDateTime ? new Date(b.scheduledDateTime) : new Date(0));
-    return dateB - dateA;
-  });
+  // Newest first
+  const sortedVisibleWorkouts = [...visibleWorkouts].sort(
+    (a, b) => (getWorkoutDate(b) || new Date(0)) - (getWorkoutDate(a) || new Date(0))
+  );
 
   const recentWorkouts = sortedVisibleWorkouts.slice(0, 4);
 
   // Exclude the recentWorkouts from the archive
-  const recentWorkoutIds = new Set(recentWorkouts.map(w => w._id));
-  const archiveWorkouts = workouts.filter(w => !recentWorkoutIds.has(w._id));
+  const recentWorkoutIds = new Set(recentWorkouts.map((w) => w._id));
+  const archiveWorkouts = workouts.filter((w) => !recentWorkoutIds.has(w._id));
 
-  // Organize archiveWorkouts for the archive section
-  const organizeArchiveWorkouts = () => {
-    const organized = {};
-    archiveWorkouts.forEach((workout) => {
-      const workoutDate = workout.date ? new Date(workout.date) : (workout.scheduledDateTime ? new Date(workout.scheduledDateTime) : null);
-      if (!workoutDate) return;
-      const year = workoutDate.getFullYear();
-      const month = workoutDate.toLocaleString("default", { month: "long" });
+  const organizedArchiveWorkouts = {};
+  archiveWorkouts.forEach((workout) => {
+    const workoutDate = getWorkoutDate(workout);
+    if (!workoutDate) return;
+    const year = workoutDate.getFullYear();
+    const month = workoutDate.toLocaleString("default", { month: "long" });
+    if (!organizedArchiveWorkouts[year]) organizedArchiveWorkouts[year] = {};
+    if (!organizedArchiveWorkouts[year][month]) organizedArchiveWorkouts[year][month] = [];
+    organizedArchiveWorkouts[year][month].push(workout);
+  });
 
-      if (!organized[year]) organized[year] = {};
-      if (!organized[year][month]) organized[year][month] = [];
-      organized[year][month].push(workout);
-    });
-    return organized;
-  };
+  if (loading) {
+    return (
+      <div className="page-loader">
+        <Spinner animation="border" role="status" style={{ width: "3rem", height: "3rem", color: "var(--bg-dark)" }}>
+          <span className="visually-hidden">Loading...</span>
+        </Spinner>
+        <p className="mt-3 fw-bold text-uppercase" style={{ letterSpacing: "0.2em" }}>Loading workouts...</p>
+      </div>
+    );
+  }
 
-  const organizedArchiveWorkouts = organizeArchiveWorkouts();
+  if (error) {
+    return (
+      <div className="page-loader">
+        <p className="fw-bold text-center">Please try again or contact CrossFit XLR8.</p>
+      </div>
+    );
+  }
 
-  if (loading) return (
-    <Container fluid style={{ backgroundColor: "var(--bg-light1)", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column" }}>
-      <Spinner animation="border" role="status" style={{ width: "3rem", height: "3rem", color: "var(--bg-black)" }}>
-        <span className="visually-hidden">Loading...</span>
-      </Spinner>
-      <p className="poppins-700 text-center mt-3" style={{ color: "var(--bg-black)" }}>Loading workouts...</p>
-    </Container>
-  );
-  
-  if (error) return (
-    <Container fluid style={{ backgroundColor: "var(--bg-light1)", minHeight: "100vh", color: "var(--bg-black)" }}>
-      <p className="poppins-700 text-center mt-3">Please try again or contact CrossFit XLR8.</p>
-    </Container>
+  const renderWorkout = (workout, { archive = false } = {}) => (
+    <article className={`wod-card ${archive ? "wod-archive-card" : ""}`} key={workout._id}>
+      {workout.imageUrl && (
+        <div className="wod-img">
+          <img src={workout.imageUrl} alt={`${workout.title} workout`} loading="lazy" />
+        </div>
+      )}
+      <div className="wod-body">
+        <h3>{workout.title}</h3>
+        <div
+          className="wod-content"
+          dangerouslySetInnerHTML={{
+            __html: sanitizeWodHtml(workout.content, { stripInlineStyles: !archive }),
+          }}
+        />
+      </div>
+    </article>
   );
 
   return (
-    <Container fluid style={{ backgroundColor: "var(--bg-light1)" }}>
-      {/* Current Month's Workouts Section */}
-      <Row className="text-center py-4">
-        <Col>
-          <h2 className="poppins-900-main" style= {{color: "var(--bg-black)"}}>Workout of the Day (WOD)</h2>
-          <p  style= {{color: "var(--bg-black)"}}>
-            Stay motivated with our daily workouts tailored to challenge and inspire you.
-          </p>
-        </Col>
-      </Row>
-      <Row>
-        {recentWorkouts.map((workout, index) => {
-          // Use imageUrl from backend, only show if present
-          const imageSrc = workout.imageUrl || null;
-          const cleanedContent = workout.content
-  .replace(/<img[^>]*>/g, "")
-  .replace(/style="[^"]*font-size:[^;"]*;?[^"]*"/gi, "")
-  .replace(/style="[^"]*color:[^;"]*;?[^"]*"/gi, "")
-  .replace(/style="[^"]*font-family:[^;"]*;?[^"]*"/gi, "");
+    <>
+      <div className="page-header">
+        <h1>Workout of the Day</h1>
+        <p>Stay motivated with our daily workouts tailored to challenge and inspire you.</p>
+      </div>
 
-          return (
-            <Col
-              xs={12}
-              className={`mb-4 ${index === recentWorkouts.length - 1 ? "" : "card-divider"}`}
-              key={workout._id}
-            >
-              <Card className="d-flex align-items-center card-no-border card-mobile"
-              style= {{ backgroundColor: "var(--bg-dark)" }}>
-                {imageSrc && (
-                  <div className="card-img-container">
-                    <Card.Img
-                      src={imageSrc}
-                      alt={`${workout.title} workout`}
-                      className="card-img-left"
-                    />
-                  </div>
-                )}
-                <Card.Body className="card-body-stacked">
-                  <Card.Title className="poppins-900-sub" style= {{color: "var(--bg-black)"}}>{workout.title}</Card.Title>
-                  <Card.Text
-                  className="poppins-700"
-                    dangerouslySetInnerHTML={{ __html: cleanedContent }}
-                  />
-                </Card.Body>
-              </Card>
-            </Col>
-          );
-        })}
-      </Row>
+      <section className="section section-lighter">
+        <Container className="p-0" style={{ maxWidth: 1140 }}>
+          {recentWorkouts.map((workout) => renderWorkout(workout))}
+        </Container>
+      </section>
 
-      {/* Archive Section */}
-      <Row className="text-center m-5">
-        <Col>
-          <h2 className="poppins-900-main" style= {{color: "var(--bg-black)"}}>Archives</h2>
-        </Col>
-      </Row>
-      <Row>
-        <Col>
-          <Accordion className="mb-3">
+      <section className="section section-white">
+        <Container className="p-0" style={{ maxWidth: 1140 }}>
+          <div className="section-heading">
+            <h2 className="poppins-900-main">Archives</h2>
+            <div className="section-title-bar" />
+          </div>
+          <Accordion>
             {Object.keys(organizedArchiveWorkouts)
               .sort((a, b) => b - a)
               .map((year) => (
                 <Accordion.Item eventKey={year} key={year}>
-                  <Accordion.Header className="poppins-900-sub">{year}</Accordion.Header>
+                  <Accordion.Header>{year}</Accordion.Header>
                   <Accordion.Body>
                     {Object.keys(organizedArchiveWorkouts[year])
                       .sort((a, b) => new Date(`${b} 1, ${year}`) - new Date(`${a} 1, ${year}`))
                       .map((month) => (
                         <Accordion key={month}>
                           <Accordion.Item eventKey={`${year}-${month}`}>
-                            <Accordion.Header className="poppins-900-sub">{month}</Accordion.Header>
+                            <Accordion.Header>{month}</Accordion.Header>
                             <Accordion.Body>
-                              {organizedArchiveWorkouts[year][month].map((workout, index) => {
-                                const imageSrc = workout.imageUrl || null;
-                                const cleanedContent = workout.content.replace(/<img[^>]*>/g, "");
-                                return (
-                                  <Col
-                                    xs={12}
-                                    className={`mb-4 ${
-                                      index === organizedArchiveWorkouts[year][month].length - 1
-                                        ? ""
-                                        : "card-divider"
-                                    }`}
-                                    key={workout._id}
-                                  >
-                                    <Card className="d-flex flex-column align-items-center card-no-border card-archive">
-                                      {imageSrc && (
-                                        <div className="card-img-container">
-                                          <Card.Img
-                                            src={imageSrc}
-                                            alt={`${workout.title} workout`}
-                                            className="card-img-left"
-                                          />
-                                        </div>
-                                      )}
-                                      <Card.Body className="card-body-stacked">
-                                        <Card.Title className="poppins-900-sub">
-                                          {workout.title}
-                                        </Card.Title>
-                                        <Card.Text
-                                          className="poppins-700"
-                                          dangerouslySetInnerHTML={{ __html: cleanedContent }}
-                                        />
-                                      </Card.Body>
-                                    </Card>
-                                  </Col>
-                                );
-                              })}
+                              {organizedArchiveWorkouts[year][month].map((workout) =>
+                                renderWorkout(workout, { archive: true })
+                              )}
                             </Accordion.Body>
                           </Accordion.Item>
                         </Accordion>
@@ -213,9 +158,9 @@ function Wod({ setIsLoading }) {
                 </Accordion.Item>
               ))}
           </Accordion>
-        </Col>
-      </Row>
-    </Container>
+        </Container>
+      </section>
+    </>
   );
 }
 

@@ -1,4 +1,4 @@
-import { Container, Row, Col, Accordion, Carousel, Card } from "react-bootstrap";
+import { Accordion, Carousel } from "react-bootstrap";
 import Programs from "../Programs";
 import OurGym from "../OurGym";
 
@@ -86,73 +86,39 @@ function AboutUs() {
   ];
 
   return (
-    <Container fluid style={{ padding: 0, margin: 0 }}>
+    <>
+      <div className="page-header">
+        <h1>About Us</h1>
+        <p>Meet the coaches, explore our programs, and see what makes the XLR8 family special.</p>
+      </div>
+
       {/* Meet the Coaches Section */}
-      <Row style={{ backgroundColor: "var(--bg-light1)" }}>
-        <Col>
-          <h2 className="text-center my-5 poppins-900-main"  style= {{color: "var(--bg-black)"}}>Meet the Coaches</h2>
-          <div className="carousel-outer-wrap mb-5">
-            <Carousel
-              interval={null}
-              controls={true}
-              indicators={false}
-              fade
-              style={{
-                maxWidth: 600,
-                width: "100%",
-                margin: "0 auto",
-                display: "block",
-                overflow: "visible",
-              }}
-            >
-              {coaches.map((coach, idx) => (
-                <Carousel.Item key={idx}>
-                  <Card
-                    className="mx-auto coach-card-uniform"
-                    style={{
-                      height: "600px",
-                      minHeight: "400px",
-                      maxHeight: "400px",
-                      display: "flex",
-                      backgroundColor: "var(--bg-light2)",
-                    }}
-                  >
-                    <Row className="g-0 align-items-stretch h-100 flex-column flex-md-row"  style= {{color: "var(--bg-black)"}}>
-                      <Col xs={12} md={6} className="d-flex h-100">
-                        <Card.Img
-                          src={coach.img}
-                          alt={coach.name}
-                          style={{
-                            width: "100%",
-                            height: "100%",
-                            objectFit: "cover",
-                            flex: 1,
-                          }}
-                          className="h-100 w-100"
-                        />
-                      </Col>
-                      <Col xs={12} md={6} className="d-flex h-100">
-                        <Card.Body
-                          className="d-flex flex-column justify-content-center"
-                          style={{
-                            overflow: "auto",
-                            maxHeight: "350px",
-                            minHeight: "350px",
-                            height: "350px",
-                          }}
-                        >
-                          <Card.Title className="poppins-900-sub text-center">{coach.name}</Card.Title>
-                          <Card.Text>{coach.bio}</Card.Text>
-                        </Card.Body>
-                      </Col>
-                    </Row>
-                  </Card>
+      <section className="section section-lighter">
+        <div className="section-inner">
+          <div className="section-heading">
+            <span className="eyebrow">Our team</span>
+            <h2 className="poppins-900-main">Meet the Coaches</h2>
+            <div className="section-title-bar" />
+          </div>
+          <div className="coach-carousel">
+            <Carousel interval={null} controls={true} indicators={false} fade>
+              {coaches.map((coach) => (
+                <Carousel.Item key={coach.name}>
+                  <div className="coach-card">
+                    <div className="coach-photo">
+                      <img src={coach.img} alt={coach.name} loading="lazy" />
+                    </div>
+                    <div className="coach-bio">
+                      <h3>{coach.name}</h3>
+                      <p>{coach.bio}</p>
+                    </div>
+                  </div>
                 </Carousel.Item>
               ))}
             </Carousel>
           </div>
-        </Col>
-      </Row>
+        </div>
+      </section>
 
       {/* Programs Section */}
       <Programs />
@@ -161,9 +127,12 @@ function AboutUs() {
       <OurGym />
 
       {/* FAQ Section */}
-      <Row style={{ backgroundColor: "var(--bg-light2)" }}>
-        <Col>
-          <h2 className="text-center my-4 poppins-900-main"  style= {{color: "var(--bg-black)"}}>FAQs</h2>
+      <section className="section section-lighter">
+        <div className="section-inner" style={{ maxWidth: 900 }}>
+          <div className="section-heading">
+            <h2 className="poppins-900-main">FAQs</h2>
+            <div className="section-title-bar" />
+          </div>
           <Accordion className="mb-3">
             <Accordion.Item eventKey="0">
               <Accordion.Header>What are some of the exercises/movements we do?</Accordion.Header>
@@ -235,9 +204,9 @@ function AboutUs() {
               </Accordion.Body>
             </Accordion.Item>
           </Accordion>
-        </Col>
-      </Row>
-    </Container>
+        </div>
+      </section>
+    </>
   );
 }
 

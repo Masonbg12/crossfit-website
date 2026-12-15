@@ -55,8 +55,7 @@ const FreeTrialButton = ({
         },
         "3B1c_7NdFQM5223JR"
       );
-      console.log("EmailJS result:", result.text);
-      return true;
+      return result.status === 200;
     } catch (error) {
       console.error("EmailJS error:", error);
       return false;
@@ -131,11 +130,7 @@ const FreeTrialButton = ({
         variant={variant}
         size={size}
         className={className}
-        style={{
-          borderRadius: "5px",
-          cursor: "pointer",
-          ...style
-        }}
+        style={{ cursor: "pointer", ...style }}
         onClick={() => setShowModal(true)}
       >
         {buttonText}

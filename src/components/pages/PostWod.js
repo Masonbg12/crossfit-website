@@ -171,8 +171,6 @@ const handleAddPost = async () => {
 
   // DELETE POST FUNCTION
   const handleDeletePost = async () => {
-    console.log(`[Delete Post] ID:`, selectedPost._id);
-
     try {
       const response = await fetch(`${API_URL}/delete-post/${selectedPost._id}`, {
         method: "DELETE",
@@ -266,7 +264,7 @@ const handleAddPost = async () => {
 
   // MAIN EDITING COMPONENT
   return (
-    <Container style={{ padding: "2rem 0" }}>
+    <Container className="admin-page" style={{ padding: "2rem 1rem" }}>
       <Row className="mb-4">
         <Col>
           <h2  style= {{color: "var(--bg-black)"}}>Manage Workouts</h2>
