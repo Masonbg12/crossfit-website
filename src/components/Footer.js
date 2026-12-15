@@ -57,7 +57,7 @@ function Footer() {
           </Col>
         </Row>
         <div className="footer-bottom">
-          CrossFit XLR8 | 202 Hwy 35 Gregory, TX USA | Phone: 361-441-886 | info@crossfitxlr8.com |
+          CrossFit XLR8 | 202 Hwy 35 Gregory, TX USA | Phone: 361-441-8886 | info@crossfitxlr8.com |
           Copyright © 2025 CrossFit XLR8
         </div>
       </div>

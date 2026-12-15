@@ -158,7 +158,7 @@ const FreeTrialButton = ({
                 setShowModal(false);
               }}
             >
-              Thank you for signing up! We will see you at your selected class time. If you have any questions or need to reschedule, please contact us at <a href="tel:361-441-886">361-441-886</a>. This is just to give a heads-up to the coach. Please show up 5 minutes early and let the coach know you're there.
+              Thank you for signing up! We will see you at your selected class time. If you have any questions or need to reschedule, please contact us at <a href="tel:361-441-8886">361-441-8886</a>. This is just to give a heads-up to the coach. Please show up 5 minutes early and let the coach know you're there.
             </Alert>
           ) : (
             <Form noValidate validated={validated} onSubmit={handleSubmit}>

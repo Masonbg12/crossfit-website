@@ -197,6 +197,11 @@ img { max-width: 100%; }
 
 .offcanvas-nav { background-color: var(--ink) !important; width: 80% !important; max-width: 22rem; }
 .offcanvas-nav .btn-close { filter: invert(1); }
+.offcanvas-nav .nav-link,
+.offcanvas-nav .nav-link:hover,
+.offcanvas-nav .nav-link:focus,
+.offcanvas-nav .nav-link.active,
+.offcanvas-nav .offcanvas-title { color: #fff !important; }
 @media (max-width: 767.98px) {
   #nav-bar .nav-link { font-size: 1.2rem; padding: 0.9rem 0; }
   #nav-bar .nav-link::after { left: 0; right: auto; width: 2.5rem; }
