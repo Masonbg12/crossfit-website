@@ -18,7 +18,7 @@ function ContactUs() {
                 </h2>
                 <div className="contact-info">
                   <strong>Phone</strong>
-                  <a href="tel:3612906969">361-290-6969</a>
+                  <a href="tel:361441886">361-441-886</a>
                   <div style={{ fontSize: "0.95rem", color: "var(--muted)" }}>
                     *Leave a message or send a text*
                   </div>

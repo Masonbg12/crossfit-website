@@ -30,6 +30,7 @@ const FreeTrialButton = ({
     email: "",
     classTime: "",
     crossfitExperience: "",
+    visitType: "",
   };
 
   // State variables
@@ -52,6 +53,7 @@ const FreeTrialButton = ({
           phone: formData.phone,
           classTime: formData.classTime,
           crossfitExperience: formData.crossfitExperience,
+          visitType: formData.visitType,
         },
         "3B1c_7NdFQM5223JR"
       );
@@ -84,6 +86,7 @@ const FreeTrialButton = ({
     }
     if (!form.classTime) errors.classTime = "Please select a class.";
     if (!form.crossfitExperience) errors.crossfitExperience = "Please select an experience.";
+    if (!form.visitType) errors.visitType = "Please select an option.";
     return errors;
   };
 
@@ -155,7 +158,7 @@ const FreeTrialButton = ({
                 setShowModal(false);
               }}
             >
-              Thank you for signing up! We will see you at your selected class time. If you have any questions or need to reschedule, please contact us at <a href="tel:361-290-6969">361-290-6969</a>. This is just to give a heads-up to the coach. Please show up 5 minutes early and let the coach know you're there.
+              Thank you for signing up! We will see you at your selected class time. If you have any questions or need to reschedule, please contact us at <a href="tel:361-441-886">361-441-886</a>. This is just to give a heads-up to the coach. Please show up 5 minutes early and let the coach know you're there.
             </Alert>
           ) : (
             <Form noValidate validated={validated} onSubmit={handleSubmit}>
@@ -238,6 +241,23 @@ const FreeTrialButton = ({
                 </Form.Select>
                 <Form.Control.Feedback type="invalid">
                   {fieldErrors.crossfitExperience}
+                </Form.Control.Feedback>
+              </Form.Group>
+              <Form.Group className="mb-3" controlId="freeTrialVisitType">
+                <Form.Label>Is this a one time visit (drop-in) or are you possibly interested in a membership?</Form.Label>
+                <Form.Select
+                  required
+                  name="visitType"
+                  value={form.visitType}
+                  onChange={handleChange}
+                  isInvalid={!!fieldErrors.visitType}
+                >
+                  <option value="">Please select an option...</option>
+                  <option value="Drop-in">Drop-in</option>
+                  <option value="I am interested in a membership">I am interested in a membership</option>
+                </Form.Select>
+                <Form.Control.Feedback type="invalid">
+                  {fieldErrors.visitType}
                 </Form.Control.Feedback>
               </Form.Group>
               {error && <Alert variant="danger">{error}</Alert>}
