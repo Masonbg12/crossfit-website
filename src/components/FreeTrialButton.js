@@ -1,6 +1,26 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { Modal, Button, Form, Alert } from "react-bootstrap";
-import emailjs from 'emailjs-com';
+import emailjs, { EmailJSResponseStatus } from "@emailjs/browser";
+import ReCAPTCHA from "react-google-recaptcha";
+
+// EmailJS config. The public key is meant to be public; abuse is limited by the
+// guards below plus reCAPTCHA, which EmailJS verifies server-side when it is
+// turned on for the template in the EmailJS dashboard.
+const EMAILJS_SERVICE_ID = "service_lolt6yf";
+const EMAILJS_TEMPLATE_ID = "template_dh1135e";
+const EMAILJS_PUBLIC_KEY = "3B1c_7NdFQM5223JR";
+
+// Google reCAPTCHA v2 ("I'm not a robot" checkbox) site key, set at build time.
+const RECAPTCHA_SITE_KEY = process.env.REACT_APP_RECAPTCHA_SITE_KEY;
+
+// Bot guards
+const MIN_FILL_TIME_MS = 3000; // humans can't fill six fields in under 3 seconds
+
+emailjs.init({
+  publicKey: EMAILJS_PUBLIC_KEY,
+  blockHeadless: true, // refuse headless browsers (Puppeteer, Playwright, etc.)
+  limitRate: { id: "free-trial", throttle: 30000 }, // at most one send per 30s per browser
+});
 
 // Options for class times
 const classOptions = [
@@ -31,6 +51,7 @@ const FreeTrialButton = ({
     classTime: "",
     crossfitExperience: "",
     visitType: "",
+    website: "", // honeypot: hidden from people, bots fill it in
   };
 
   // State variables
@@ -40,26 +61,30 @@ const FreeTrialButton = ({
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
+  const [captchaToken, setCaptchaToken] = useState(null);
+  const [isSending, setIsSending] = useState(false);
+  const openedAtRef = useRef(0);
+  const recaptchaRef = useRef(null);
 
   // Send email using EmailJS API
-  const sendEmail = async (formData) => {
+  const sendEmail = async (formData, token) => {
     try {
-      const result = await emailjs.send(
-        "service_lolt6yf",
-        "template_dh1135e",
-        {
-          name: formData.name,
-          email: formData.email,
-          phone: formData.phone,
-          classTime: formData.classTime,
-          crossfitExperience: formData.crossfitExperience,
-          visitType: formData.visitType,
-        },
-        "3B1c_7NdFQM5223JR"
-      );
+      const result = await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        classTime: formData.classTime,
+        crossfitExperience: formData.crossfitExperience,
+        visitType: formData.visitType,
+        "g-recaptcha-response": token,
+      });
       return result.status === 200;
     } catch (error) {
-      console.error("EmailJS error:", error);
+      if (error instanceof EmailJSResponseStatus) {
+        console.error("EmailJS error:", error.status, error.text);
+      } else {
+        console.error("EmailJS error:", error);
+      }
       return false;
     }
   };
@@ -97,6 +122,15 @@ const FreeTrialButton = ({
     setSubmitted(false);
     setError("");
     setFieldErrors({});
+    setCaptchaToken(null);
+    setIsSending(false);
+    recaptchaRef.current?.reset();
+  };
+
+  // Handle modal open
+  const handleOpen = () => {
+    openedAtRef.current = Date.now();
+    setShowModal(true);
   };
 
   // Handle modal close
@@ -118,10 +152,28 @@ const FreeTrialButton = ({
       return;
     }
 
-    const success = await sendEmail(form);
+    // Bot guards: a filled honeypot or an instant submit is a bot. Show the
+    // normal thank-you so the bot gets no signal, but send nothing.
+    const tooFast = Date.now() - openedAtRef.current < MIN_FILL_TIME_MS;
+    if (form.website || tooFast) {
+      setSubmitted(true);
+      return;
+    }
+
+    if (RECAPTCHA_SITE_KEY && !captchaToken) {
+      setError("Please check the \"I'm not a robot\" box.");
+      return;
+    }
+
+    setIsSending(true);
+    const success = await sendEmail(form, captchaToken);
+    setIsSending(false);
     if (success) {
       setSubmitted(true);
     } else {
+      // A reCAPTCHA token works once, so make them tick the box again.
+      recaptchaRef.current?.reset();
+      setCaptchaToken(null);
       setError("There was an error sending your request. Please try again or contact CrossFit XLR8.");
     }
   };
@@ -134,7 +186,7 @@ const FreeTrialButton = ({
         size={size}
         className={className}
         style={{ cursor: "pointer", ...style }}
-        onClick={() => setShowModal(true)}
+        onClick={handleOpen}
       >
         {buttonText}
       </Button>
@@ -260,9 +312,38 @@ const FreeTrialButton = ({
                   {fieldErrors.visitType}
                 </Form.Control.Feedback>
               </Form.Group>
+              {/* Honeypot: off-screen and skipped by keyboard and screen readers */}
+              <div
+                aria-hidden="true"
+                style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}
+              >
+                <label htmlFor="freeTrialWebsite">Website</label>
+                <input
+                  id="freeTrialWebsite"
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={form.website}
+                  onChange={handleChange}
+                />
+              </div>
+              {RECAPTCHA_SITE_KEY && (
+                <div className="mb-3 d-flex justify-content-center">
+                  <ReCAPTCHA
+                    ref={recaptchaRef}
+                    sitekey={RECAPTCHA_SITE_KEY}
+                    onChange={(token) => {
+                      setCaptchaToken(token);
+                      setError("");
+                    }}
+                    onExpired={() => setCaptchaToken(null)}
+                  />
+                </div>
+              )}
               {error && <Alert variant="danger">{error}</Alert>}
-              <Button variant="primary" type="submit" className="w-100">
-                Submit
+              <Button variant="primary" type="submit" className="w-100" disabled={isSending}>
+                {isSending ? "Sending..." : "Submit"}
               </Button>
             </Form>
           )}
